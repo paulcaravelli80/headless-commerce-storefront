@@ -32,4 +32,16 @@ export interface ProductSummary {
   price: Money | null;
   imageUrl: string | null;
 }
+
+export interface CategoryPage {
+  name: string;
+  products: ProductSummary[];
+  /** Cursor for the next page, or null on the last page. */
+  nextCursor: string | null;
+}
+
+export interface CartLine {
+  productId: number;
+  variantId: number;
+  quantity: number;
 }
