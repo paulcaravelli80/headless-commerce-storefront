@@ -42,3 +42,24 @@ export const PRODUCT_QUERY = /* GraphQL */ `
     }
   }
 `;
+
+export const CATEGORY_QUERY = /* GraphQL */ `
+  query CategoryPage($entityId: Int!, $first: Int!, $after: String) {
+    site {
+      category(entityId: $entityId) {
+        name
+        products(first: $first, after: $after) {
+          pageInfo { hasNextPage endCursor }
+          edges {
+            node {
+              entityId
+              name
+              prices { price { value currencyCode } }
+              defaultImage { url(width: 320) }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
