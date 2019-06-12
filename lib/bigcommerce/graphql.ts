@@ -33,4 +33,12 @@ export async function storefrontQuery<T>(
     throw new StorefrontError(err instanceof Error ? err.message : "network error", 0, operation);
   }
   if (!res.ok) throw new StorefrontError(res.statusText || "HTTP error", res.status, operation);
+
+  const body = await res.json();
+  // GraphQL reports field errors with HTTP 200. Treating 200 as success is how
+  // a product ends up rendered with a missing price.
+  if (body.errors?.length) {
+    throw new StorefrontError(body.errors[0].message, res.status, operation, body.errors);
+  }
+  return body.data as T;
 }
