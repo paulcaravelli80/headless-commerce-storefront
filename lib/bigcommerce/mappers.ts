@@ -28,4 +28,14 @@ export function toProduct(raw: any): Product {
     })),
   };
 }
+
+export function toCategoryPage(raw: any): CategoryPage {
+  const products: ProductSummary[] = nodes<any>(raw.products).map((p) => ({
+    entityId: p.entityId,
+    name: p.name,
+    price: p.prices?.price ?? null, // price can be hidden for guests
+    imageUrl: p.defaultImage?.url ?? null,
+  }));
+  const { hasNextPage, endCursor } = raw.products.pageInfo;
+  return { name: raw.name, products, nextCursor: hasNextPage ? endCursor : null };
 }
