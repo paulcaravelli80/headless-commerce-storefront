@@ -38,4 +38,25 @@ export function validateLines(lines: unknown): CartLine[] {
   if (!ok) throw new StorefrontError("each line needs productId, variantId and quantity 1-99", 422, "ValidateCart");
   return lines as CartLine[];
 }
+
+const toLineItems = (lines: CartLine[]) =>
+  lines.map((l) => ({ product_id: l.productId, variant_id: l.variantId, quantity: l.quantity }));
+
+async function send(
+  api: ManagementConfig,
+  operation: string,
+  path: string,
+  payload: unknown,
+  fetchImpl: typeof fetch,
+): Promise<CartResult> {
+  const url = `https://api.bigcommerce.com/stores/${api.storeHash}/v3/${path}?include=redirect_urls`;
+  const res = await fetchImpl(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Auth-Token": api.authToken },
+    body: JSON.stringify(payload),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new StorefrontError(body.title ?? res.statusText, res.status, operation, body);
+  return { cartId: body.data.id, checkoutUrl: body.data.redirect_urls.checkout_url };
+}
 }
