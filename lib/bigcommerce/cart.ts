@@ -59,4 +59,36 @@ async function send(
   if (!res.ok) throw new StorefrontError(body.title ?? res.statusText, res.status, operation, body);
   return { cartId: body.data.id, checkoutUrl: body.data.redirect_urls.checkout_url };
 }
+
+export function createCart(api: ManagementConfig, lines: CartLine[], fetchImpl: typeof fetch = fetch) {
+  const payload = { channel_id: api.channelId, line_items: toLineItems(validateLines(lines)) };
+  return send(api, "CreateCart", "carts", payload, fetchImpl);
+}
+
+export function addCartItems(
+  api: ManagementConfig,
+  cartId: string,
+  lines: CartLine[],
+  fetchImpl: typeof fetch = fetch,
+) {
+  const payload = { line_items: toLineItems(validateLines(lines)) };
+  return send(api, "AddCartItems", `carts/${encodeURIComponent(cartId)}/items`, payload, fetchImpl);
+}
+
+/** Adds to the shopper's cart, or starts a new one when the old cart is gone
+ *  (carts expire, and a stale cookie must not block the purchase). */
+export async function addToCart(
+  api: ManagementConfig,
+  cartId: string | undefined,
+  lines: CartLine[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<CartResult> {
+  if (cartId) {
+    try {
+      return await addCartItems(api, cartId, lines, fetchImpl);
+    } catch (err) {
+      if (!(err instanceof StorefrontError) || err.status !== 404) throw err;
+    }
+  }
+  return createCart(api, lines, fetchImpl);
 }
