@@ -26,5 +26,44 @@ export default function ProductPage({ product }: { product: Product }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const range = priceRange(product);
+
+  async function addToCart() {
+    if (!variant) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lines: [{ productId: product.entityId, variantId: variant.entityId, quantity: 1 }] }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      window.location.assign((await res.json()).checkoutUrl);
+    } catch {
+      setError("Could not add this item. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main>
+      <h1>{product.name}</h1>
+      <VariantPicker options={product.options} selection={selection} isAvailable={isAvailable} onChoose={choose} />
+      {price ? (
+        <PriceTag current={price.current} was={price.was} />
+      ) : (
+        range && (
+          <p>
+            {range.min.value === range.max.value
+              ? formatMoney(range.min)
+              : `${formatMoney(range.min)} - ${formatMoney(range.max)}`}
+          </p>
+        )
+      )}
+      <button onClick={addToCart} disabled={busy || !variant?.isInStock}>
+        {variant && !variant.isInStock ? "Out of stock" : "Add to cart"}
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </main>
   );
 }
