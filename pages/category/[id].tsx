@@ -21,5 +21,23 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params, qu
   res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
   return { props: { id, page } };
 };
+
+export default function Category({ id, page }: Props) {
+  return (
+    <main>
+      <h1>{page.name}</h1>
+      {page.products.length === 0 ? (
+        <p>No products in this category yet.</p>
+      ) : (
+        <ul>
+          {page.products.map((p) => (
+            <ProductCard key={p.entityId} product={p} />
+          ))}
+        </ul>
+      )}
+      {page.nextCursor && (
+        <Link href={{ pathname: `/category/${id}`, query: { after: page.nextCursor } }}>Next page</Link>
+      )}
+    </main>
   );
 }
