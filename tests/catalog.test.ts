@@ -21,5 +21,25 @@ const rawProduct = {
     options: edges({ entityId: SIZE, values: edges({ entityId: S }) }),
   }),
 };
+
+describe("fetchProduct", () => {
+  it("sends the query with variables and the bearer token", async () => {
+    const f = fakeFetch([200, { data: { site: { product: rawProduct } } }]);
+    await fetchProduct(cfg, 1, f.impl);
+    expect(f.calls[0].url).toBe(cfg.graphqlUrl);
+    expect((f.calls[0].init.headers as Record<string, string>).Authorization).toBe("Bearer t");
+    expect(f.bodyOf(0).variables).toEqual({ entityId: 1 });
+  });
+
+  it("maps the connection shape to the page model", async () => {
+    const f = fakeFetch([200, { data: { site: { product: rawProduct } } }]);
+    const product = await fetchProduct(cfg, 1, f.impl);
+    expect(product?.variants[0]).toEqual({
+      entityId: 11, sku: "S", isInStock: true, price: usd(20), salePrice: null, optionValues: { [SIZE]: S },
+    });
+    // The text-field option is not part of variant selection.
+    expect(product?.options.map((o) => o.displayName)).toEqual(["Size"]);
+    expect(resolveVariant(product!, { [SIZE]: S })?.entityId).toBe(11);
+  });
   });
 });
