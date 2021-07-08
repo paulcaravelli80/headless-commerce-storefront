@@ -47,5 +47,13 @@ describe("POST /api/cart", () => {
     expect(out.status).toBe(422);
     expect(f.calls).toHaveLength(0);
   });
+
+  it("logs upstream detail but does not leak it to the shopper", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const f = fakeFetch([500, { title: "database shard 7 unavailable" }]);
+    const out = await call(createCartHandler(config, f.impl), { body: { lines } });
+    expect(out.status).toBe(502);
+    expect(out.body).toEqual({ error: "cart service unavailable" });
+    expect(log.mock.calls[0][0]).toContain("database shard 7 unavailable");
   });
 });
