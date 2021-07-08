@@ -76,5 +76,22 @@ describe("fetchCategoryPage", () => {
       ),
     },
   });
+
+  it("passes the cursor and returns the next one", async () => {
+    const f = fakeFetch([200, { data: { site: { category: rawCategory(true) } } }]);
+    const page = await fetchCategoryPage(cfg, 23, { first: 2, after: "cursor-0" }, f.impl);
+    expect(f.bodyOf(0).variables).toEqual({ entityId: 23, first: 2, after: "cursor-0" });
+    expect(page?.nextCursor).toBe("cursor-12");
+  });
+
+  it("has no next cursor on the last page", async () => {
+    const f = fakeFetch([200, { data: { site: { category: rawCategory(false) } } }]);
+    expect((await fetchCategoryPage(cfg, 23, {}, f.impl))?.nextCursor).toBeNull();
+  });
+
+  it("tolerates products without a price or an image", async () => {
+    const f = fakeFetch([200, { data: { site: { category: rawCategory(false) } } }]);
+    const page = await fetchCategoryPage(cfg, 23, {}, f.impl);
+    expect(page?.products[1]).toEqual({ entityId: 2, name: "Hidden price", price: null, imageUrl: null });
   });
 });
