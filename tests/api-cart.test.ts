@@ -16,5 +16,22 @@ function call(handler: ReturnType<typeof createCartHandler>, req: Partial<NextAp
   } as unknown as NextApiResponse;
   return handler({ method: "POST", cookies: {}, body: {}, ...req } as NextApiRequest, res).then(() => out);
 }
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("POST /api/cart", () => {
+  it("creates a cart and stores its id in an httpOnly cookie", async () => {
+    const f = fakeFetch(ok);
+    const out = await call(createCartHandler(config, f.impl), { body: { lines } });
+    expect(out.status).toBe(200);
+    expect(out.body).toEqual({ cartId: "cart-9", checkoutUrl: "https://store.example/checkout" });
+    expect(out.headers["Set-Cookie"]).toMatch(/^cart_id=cart-9; .*HttpOnly; Secure; SameSite=Lax/);
+  });
+
+  it("adds to the cart named by the cookie", async () => {
+    const f = fakeFetch(ok);
+    await call(createCartHandler(config, f.impl), { body: { lines }, cookies: { cart_id: "cart-9" } });
+    expect(f.calls[0].url).toContain("/carts/cart-9/items");
+  });
   });
 });
