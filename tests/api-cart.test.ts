@@ -33,5 +33,19 @@ describe("POST /api/cart", () => {
     await call(createCartHandler(config, f.impl), { body: { lines }, cookies: { cart_id: "cart-9" } });
     expect(f.calls[0].url).toContain("/carts/cart-9/items");
   });
+
+  it("rejects other methods", async () => {
+    const out = await call(createCartHandler(config, fakeFetch(ok).impl), { method: "GET" });
+    expect(out.status).toBe(405);
+    expect(out.headers.Allow).toBe("POST");
+  });
+
+  it("returns 422 for a bad body without calling the API", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const f = fakeFetch(ok);
+    const out = await call(createCartHandler(config, f.impl), { body: { lines: [{ productId: 1 }] } });
+    expect(out.status).toBe(422);
+    expect(f.calls).toHaveLength(0);
+  });
   });
 });
