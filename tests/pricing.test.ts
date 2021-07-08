@@ -13,5 +13,20 @@ describe("displayPrice", () => {
     expect(displayPrice(shirt.variants[1])).toEqual({ current: usd(20), was: null });
   });
 });
+
+describe("priceRange", () => {
+  it("spans in-stock variants only, using sale prices", () => {
+    expect(priceRange(shirt)).toEqual({ min: usd(15), max: usd(22) });
+  });
+  it("is null when nothing is in stock", () => {
+    const soldOut = { ...shirt, variants: shirt.variants.map((v) => ({ ...v, isInStock: false })) };
+    expect(priceRange(soldOut)).toBeNull();
+  });
+});
+
+describe("formatMoney", () => {
+  it("formats by currency and locale", () => {
+    expect(formatMoney(usd(1234.5))).toBe("$1,234.50");
+    expect(formatMoney({ value: 1234.5, currencyCode: "EUR" }, "de-DE")).toMatch(/^1\.234,50\s\u20ac$/);
   });
 });
