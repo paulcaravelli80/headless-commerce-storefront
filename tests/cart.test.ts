@@ -18,5 +18,22 @@ describe("validateLines", () => {
     expect(() => validateLines(lines)).toThrow(/quantity 1-99/);
   });
 });
+
+describe("createCart", () => {
+  it("posts line items and returns the checkout redirect", async () => {
+    const f = fakeFetch([201, cartBody("cart-1")]);
+    expect(await createCart(api, [line], f.impl)).toEqual({
+      cartId: "cart-1", checkoutUrl: "https://store.example/checkout/cart-1",
+    });
+    expect(f.calls[0].url).toBe("https://api.bigcommerce.com/stores/abc123/v3/carts?include=redirect_urls");
+    expect((f.calls[0].init.headers as Record<string, string>)["X-Auth-Token"]).toBe("secret");
+    expect(f.bodyOf(0)).toEqual({ channel_id: 1, line_items: [{ product_id: 1, variant_id: 11, quantity: 2 }] });
+  });
+
+  it("rejects invalid lines before calling the API", async () => {
+    const f = fakeFetch([201, cartBody("cart-1")]);
+    await expect(async () => createCart(api, [{ ...line, quantity: 0 }], f.impl)).rejects.toThrow();
+    expect(f.calls).toHaveLength(0);
+  });
   });
 });
