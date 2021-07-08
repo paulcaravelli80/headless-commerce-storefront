@@ -52,5 +52,20 @@ describe("addToCart", () => {
     expect(f.calls[0].url).toContain("/v3/carts/cart-1/items?include=redirect_urls");
     expect(f.bodyOf(0)).toEqual({ line_items: [{ product_id: 1, variant_id: 11, quantity: 2 }] });
   });
+
+  it("starts a new cart when the old one has expired", async () => {
+    const f = fakeFetch([404, { title: "cart not found" }], [201, cartBody("cart-2")]);
+    const cart = await addToCart(api, "expired", [line], f.impl);
+    expect(cart.cartId).toBe("cart-2");
+    expect(f.calls.map((c) => new URL(c.url).pathname)).toEqual([
+      "/stores/abc123/v3/carts/expired/items",
+      "/stores/abc123/v3/carts",
+    ]);
+  });
+
+  it("does not hide other failures behind a new cart", async () => {
+    const f = fakeFetch([500, { title: "internal error" }]);
+    await expect(addToCart(api, "cart-1", [line], f.impl)).rejects.toMatchObject({ status: 500 });
+    expect(f.calls).toHaveLength(1);
   });
 });
