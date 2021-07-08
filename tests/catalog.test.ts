@@ -41,5 +41,22 @@ describe("fetchProduct", () => {
     expect(product?.options.map((o) => o.displayName)).toEqual(["Size"]);
     expect(resolveVariant(product!, { [SIZE]: S })?.entityId).toBe(11);
   });
+
+  it("treats GraphQL errors in a 200 response as a failure", async () => {
+    const f = fakeFetch([200, { data: { site: { product: null } }, errors: [{ message: "price unavailable" }] }]);
+    await expect(fetchProduct(cfg, 1, f.impl)).rejects.toThrow(/ProductPage failed \(200\): price unavailable/);
+  });
+
+  it("reports the HTTP status of a failed response", async () => {
+    const f = fakeFetch([401, {}]);
+    await expect(fetchProduct(cfg, 1, f.impl)).rejects.toMatchObject({ status: 401, operation: "ProductPage" });
+  });
+
+  it("wraps a network failure in the same error type", async () => {
+    const failing = (async () => {
+      throw new TypeError("fetch failed");
+    }) as unknown as typeof fetch;
+    await expect(fetchProduct(cfg, 1, failing)).rejects.toBeInstanceOf(StorefrontError);
+  });
   });
 });
