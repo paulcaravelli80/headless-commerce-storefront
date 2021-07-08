@@ -58,5 +58,23 @@ describe("fetchProduct", () => {
     }) as unknown as typeof fetch;
     await expect(fetchProduct(cfg, 1, failing)).rejects.toBeInstanceOf(StorefrontError);
   });
+
+  it("returns null for a product that does not exist", async () => {
+    const f = fakeFetch([200, { data: { site: { product: null } } }]);
+    expect(await fetchProduct(cfg, 999, f.impl)).toBeNull();
+  });
+});
+
+describe("fetchCategoryPage", () => {
+  const rawCategory = (hasNextPage: boolean) => ({
+    name: "Shirts",
+    products: {
+      pageInfo: { hasNextPage, endCursor: "cursor-12" },
+      ...edges(
+        { entityId: 1, name: "Shirt", prices: { price: usd(20) }, defaultImage: { url: "https://cdn.example/1.jpg" } },
+        { entityId: 2, name: "Hidden price", prices: null, defaultImage: null },
+      ),
+    },
+  });
   });
 });
