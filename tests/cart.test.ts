@@ -35,5 +35,22 @@ describe("createCart", () => {
     await expect(async () => createCart(api, [{ ...line, quantity: 0 }], f.impl)).rejects.toThrow();
     expect(f.calls).toHaveLength(0);
   });
+
+  it("keeps the API error body for tracing", async () => {
+    const f = fakeFetch([422, { title: "variant is out of stock", status: 422 }]);
+    await expect(createCart(api, [line], f.impl)).rejects.toMatchObject({
+      status: 422, operation: "CreateCart", details: { title: "variant is out of stock" },
+    });
+  });
+});
+
+describe("addToCart", () => {
+  it("adds to the existing cart when there is one", async () => {
+    const f = fakeFetch([201, cartBody("cart-1")]);
+    await addToCart(api, "cart-1", [line], f.impl);
+    expect(f.calls).toHaveLength(1);
+    expect(f.calls[0].url).toContain("/v3/carts/cart-1/items?include=redirect_urls");
+    expect(f.bodyOf(0)).toEqual({ line_items: [{ product_id: 1, variant_id: 11, quantity: 2 }] });
+  });
   });
 });
