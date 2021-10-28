@@ -52,3 +52,13 @@ tests/                   41 tests, fetch is replaced by a fake
 - If the cart in the cookie has expired (404), a new cart is created. Other
   errors are not hidden that way.
 - Upstream error detail is logged for tracing and not sent to the shopper.
+
+## Setup
+
+Copy `.env.example` to `.env.local` and fill in the store values.
+
+## Limits
+
+- The GraphQL queries were written from the public documentation and were not
+  run against a live store. Check them in the store's GraphQL playground.
+- No styling; the markup is plain on purpose.
