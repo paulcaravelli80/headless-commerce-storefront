@@ -38,3 +38,17 @@ lib/
     errors.ts            one error type with operation, status and details
 tests/                   41 tests, fetch is replaced by a fake
 ```
+
+## Design notes
+
+- GraphQL returns field errors with HTTP 200. The client treats them as
+  failures, otherwise a product can render with a missing price.
+- Variant and pricing rules are pure functions, separate from React, so the
+  regression tests are fast and need no browser.
+- An option value is disabled when it cannot lead to an in-stock variant.
+- A sale price counts only when it is lower than the regular price.
+- The Management API token stays on the server. The browser only calls
+  `/api/cart`, and the cart id lives in an httpOnly cookie.
+- If the cart in the cookie has expired (404), a new cart is created. Other
+  errors are not hidden that way.
+- Upstream error detail is logged for tracing and not sent to the shopper.
